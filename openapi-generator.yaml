@@ -1,0 +1,16 @@
+# OpenAPI Generator settings, see "Generate the library again" in README.md
+generatorName: python
+inputSpec: /local/openapi.json
+outputDir: /local
+httpUserAgent: mintme-api-python/1.0.0
+openapiNormalizer:
+  # one class, MintMeApi, with every method
+  SET_TAGS_FOR_ALL_OPERATIONS: MintMe
+globalProperties:
+  # no empty test templates
+  apiTests: false
+  modelTests: false
+additionalProperties:
+  packageName: mintme_api
+  projectName: mintme-api
+  packageVersion: 1.0.0

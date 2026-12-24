@@ -1,0 +1,2810 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "MintMe API",
+    "description": "Market data, trading and wallet API of the MintMe exchange.\n\nEndpoints under `/dev/api/v2/open/` need no credentials. All other endpoints need both API key headers\n(`X-API-ID` and `X-API-KEY`) or an OAuth access token (`Authorization: Bearer {token}`).\n\nPrices, amounts, volumes and fees in responses are decimal strings, so that no precision is lost.\n\nRequests are limited to 5 per second with bursts of up to 10. Requests above the limit get HTTP 503.\n",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://www.mintme.com"
+    }
+  ],
+  "paths": {
+    "/dev/api/v2/open/assets/": {
+      "get": {
+        "tags": [
+          "Open"
+        ],
+        "summary": "Returns detailed summary for each crypto or deployed token available on the exchange.",
+        "operationId": "getAssets",
+        "responses": {
+          "200": {
+            "description": "Returns detailed summary for each crypto or deployed token available on the exchange. Coins listed on CoinMarketCap have unified_cryptoasset_id (their CoinMarketCap id); tokens have contractAddress (same as token_address).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Assets by symbol",
+                  "type": "object",
+                  "additionalProperties": {
+                    "title": "Asset",
+                    "required": [
+                      "name",
+                      "can_withdraw",
+                      "can_deposit",
+                      "min_withdraw",
+                      "maker_fee",
+                      "taker_fee"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "type_of_token": {
+                        "description": "Network of the token in lower case; tokens only",
+                        "type": "string"
+                      },
+                      "can_withdraw": {
+                        "type": "boolean"
+                      },
+                      "can_deposit": {
+                        "type": "boolean"
+                      },
+                      "min_withdraw": {
+                        "type": "string"
+                      },
+                      "max_withdraw": {
+                        "description": "Tokens only",
+                        "type": "integer"
+                      },
+                      "maker_fee": {
+                        "description": "0.005 is 0.5%",
+                        "type": "string"
+                      },
+                      "taker_fee": {
+                        "description": "0.005 is 0.5%",
+                        "type": "string"
+                      },
+                      "unified_cryptoasset_id": {
+                        "description": "CoinMarketCap id; coins only",
+                        "type": "integer"
+                      },
+                      "token_address": {
+                        "description": "Tokens only",
+                        "type": "string"
+                      },
+                      "contractAddress": {
+                        "description": "Tokens only",
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "example": {
+                  "MINTME": {
+                    "name": "mintme coin",
+                    "can_withdraw": true,
+                    "can_deposit": true,
+                    "min_withdraw": "0.0001",
+                    "maker_fee": "0.005",
+                    "taker_fee": "0.005",
+                    "unified_cryptoasset_id": 3361
+                  },
+                  "MY_TOKEN": {
+                    "name": "my_token",
+                    "type_of_token": "mintme",
+                    "can_withdraw": true,
+                    "can_deposit": true,
+                    "min_withdraw": "0.0001",
+                    "max_withdraw": 10000000,
+                    "maker_fee": "0.005",
+                    "taker_fee": "0.005",
+                    "token_address": "0xaa153ce997e1363cb31231e644c4266d9c954630",
+                    "contractAddress": "0xaa153ce997e1363cb31231e644c4266d9c954630"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/dev/api/v2/open/candles": {
+      "get": {
+        "tags": [
+          "Open"
+        ],
+        "summary": "Historical OHLCV candles, oldest first",
+        "description": "GET /dev/api/v2/open/candles?market=MINTME_BTC&interval=1d&limit=5. Searches up to 1000 intervals from start or, if omitted, back from end. Intervals without trades are omitted.",
+        "operationId": "getCandles",
+        "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "description": "BASE_QUOTE",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "MINTME_BTC"
+            }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1m",
+                "5m",
+                "15m",
+                "1h",
+                "4h",
+                "1d",
+                "1w"
+              ]
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "Inclusive open time in Unix seconds",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Inclusive open time in Unix seconds (default now)",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "First N candles with start, latest N otherwise. Capped at 1000.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1000,
+              "maximum": 1000,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "[open_time (Unix seconds), open, high, low, close, volume_base, volume_quote]. Prices and volumes are decimal strings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "title": "CandleValue",
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "maxItems": 7,
+                    "minItems": 7
+                  }
+                },
+                "example": [
+                  [
+                    1704067200,
+                    "0.000001",
+                    "0.000003",
+                    "0.000001",
+                    "0.000002",
+                    "100",
+                    "0.0002"
+                  ]
+                ]
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": []
+      }
+    },
+    "/dev/api/v2/open/coingecko/pairs": {
+      "get": {
+        "tags": [
+          "Open"
+        ],
+        "summary": "CoinGecko pairs: the markets of the summary endpoint.",
+        "description": "Every coin market first, then every token market traded in the last 30 days. Data may be up to 60 seconds old.",
+        "operationId": "getCoinGeckoPairs",
+        "responses": {
+          "200": {
+            "description": "List of pairs: ticker_id (BASE_TARGET, for example MINTME_USDT), base, target, pool_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "title": "CoinGeckoPair",
+                    "required": [
+                      "ticker_id",
+                      "base",
+                      "target",
+                      "pool_id"
+                    ],
+                    "properties": {
+                      "ticker_id": {
+                        "type": "string",
+                        "example": "MINTME_USDT"
+                      },
+                      "base": {
+                        "type": "string",
+                        "example": "MINTME"
+                      },
+                      "target": {
+                        "type": "string",
+                        "example": "USDT"
+                      },
+                      "pool_id": {
+                        "type": "string",
+                        "example": "MINTME_USDT"
+                      }
+                    },
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/dev/api/v2/open/coingecko/tickers": {
+      "get": {
+        "tags": [
+          "Open"
+        ],
+        "summary": "CoinGecko tickers: 24-hour data of the markets of the summary endpoint.",
+        "description": "Every coin market first, then every token market traded in the last 30 days. base_volume is in the base currency, target_volume in the target currency. Data may be up to 60 seconds old.",
+        "operationId": "getCoinGeckoTickers",
+        "responses": {
+          "200": {
+            "description": "List of tickers: ticker_id, base_currency, target_currency, pool_id, last_price, base_volume, target_volume, bid, ask, high, low.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "title": "CoinGeckoTicker",
+                    "required": [
+                      "ticker_id",
+                      "base_currency",
+                      "target_currency",
+                      "pool_id",
+                      "last_price",
+                      "base_volume",
+                      "target_volume",
+                      "bid",
+                      "ask",
+                      "high",
+                      "low"
+                    ],
+                    "properties": {
+                      "ticker_id": {
+                        "type": "string",
+                        "example": "MINTME_USDT"
+                      },
+                      "base_currency": {
+                        "type": "string",
+                        "example": "MINTME"
+                      },
+                      "target_currency": {
+                        "type": "string",
+                        "example": "USDT"
+                      },
+                      "pool_id": {
+                        "type": "string",
+                        "example": "MINTME_USDT"
+                      },
+                      "last_price": {
+                        "type": "string",
+                        "example": "0.00074"
+                      },
+                      "base_volume": {
+                        "type": "string",
+                        "example": "6880.1026"
+                      },
+                      "target_volume": {
+                        "type": "string",
+                        "example": "5.017076967"
+                      },
+                      "bid": {
+                        "type": "string",
+                        "example": "0.000602"
+                      },
+                      "ask": {
+                        "type": "string",
+                        "example": "0.00074"
+                      },
+                      "high": {
+                        "type": "string",
+                        "example": "0.00074"
+                      },
+                      "low": {
+                        "type": "string",
+                        "example": "0.000621"
+                      }
+                    },
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/dev/api/v2/open/coingecko/orderbook": {
+      "get": {
+        "tags": [
+          "Open"
+        ],
+        "summary": "CoinGecko order book: orders summed by price, best price first.",
+        "operationId": "getCoinGeckoOrderBook",
+        "parameters": [
+          {
+            "name": "ticker_id",
+            "in": "query",
+            "description": "Market pair, for example MINTME_USDT",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "description": "Total price levels, half on each side (100 gives 50 bids and 50 asks). 0 or missing: full order book.",
+            "required": false,
+            "allowEmptyValue": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ticker_id, timestamp in milliseconds, bids and asks as [price, amount].",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "CoinGeckoOrderBook",
+                  "required": [
+                    "ticker_id",
+                    "timestamp",
+                    "bids",
+                    "asks"
+                  ],
+                  "properties": {
+                    "ticker_id": {
+                      "type": "string",
+                      "example": "MINTME_USDT"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64",
+                      "example": 1798142284057
+                    },
+                    "bids": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PriceLevel"
+                      }
+                    },
+                    "asks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PriceLevel"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": []
+      }
+    },
+    "/dev/api/v2/open/coingecko/historical_trades": {
+      "get": {
+        "tags": [
+          "Open"
+        ],
+        "summary": "CoinGecko historical trades: the latest trades, split into buy and sell.",
+        "operationId": "getCoinGeckoHistoricalTrades",
+        "parameters": [
+          {
+            "name": "ticker_id",
+            "in": "query",
+            "description": "Market pair, for example MINTME_USDT",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "buy or sell. Missing: both.",
+            "required": false,
+            "allowEmptyValue": true,
+            "schema": {
+              "type": "string",
+              "pattern": "(buy|sell)",
+              "enum": [
+                "buy",
+                "sell"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum latest buys and sells [0-10000], 0: as many as possible. Missing: 100. Reads at most the latest 500 engine records within a short time budget.",
+            "required": false,
+            "allowEmptyValue": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "buy and sell lists (the other list is empty when type is given); each trade has trade_id, price, base_volume, target_volume, trade_timestamp in milliseconds and type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "CoinGeckoHistoricalTrades",
+                  "required": [
+                    "buy",
+                    "sell"
+                  ],
+                  "properties": {
+                    "buy": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CoinGeckoTrade"
+                      }
+                    },
+                    "sell": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CoinGeckoTrade"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "security": []
+      }
+    },
+    "/dev/api/v2/auth/currencies": {
+      "get": {
+        "tags": [
+          "Currencies"
+        ],
+        "summary": "Returns deployed mintme currencies, eth and bnb tokens list",
+        "operationId": "getCurrencies",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Results offset [>=0]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Results limit [1-500]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns deployed mintme currencies, eth and bnb tokens list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Currency"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/currencies/{name}": {
+      "get": {
+        "tags": [
+          "Currencies"
+        ],
+        "summary": "Returns tokens info",
+        "operationId": "getCurrency",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Currency name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns tokens info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Currency"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/markets": {
+      "get": {
+        "tags": [
+          "Markets"
+        ],
+        "summary": "Returns markets info",
+        "operationId": "getMarkets",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Results offset [>=0]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Results limit [1-500]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns markets info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarketStatus"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/markets/{base}/{quote}": {
+      "get": {
+        "tags": [
+          "Markets"
+        ],
+        "summary": "Returns market info",
+        "operationId": "getMarket",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "path",
+            "description": "Base name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quote",
+            "in": "path",
+            "description": "Quote name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "description": "Interval to be shown",
+            "required": false,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "string",
+              "default": "1d",
+              "pattern": "(1h|1d|7d)",
+              "enum": [
+                "1h",
+                "1d",
+                "7d"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns markets info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketStatusDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/open/orderbook/{base_quote}": {
+      "get": {
+        "tags": [
+          "Open"
+        ],
+        "summary": "Returns the order book for a given market pair; the full book by default",
+        "operationId": "getOrderBook",
+        "parameters": [
+          {
+            "name": "base_quote",
+            "in": "path",
+            "description": "Market pair (base_quote)",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "MINTME_USDT"
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "description": "Order depth (how many price levels to show on each side [0-100]). 0 or missing: full order book. Ignored for levels 1 and 3.",
+            "required": false,
+            "allowEmptyValue": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 0,
+              "nullable": true
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "description": "Level 1 – Only the best bid and ask. Level 2 – Orders summed by price, best price first. Level 3 – Complete order book, no aggregation. Missing: level 2.",
+            "required": false,
+            "allowEmptyValue": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns bids and asks as [price, amount] arranged by best price (one row per price for levels 1 and 2), and timestamp in milliseconds. For level 1 bids and asks are each a single [price, amount], or empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "OrderBook",
+                  "required": [
+                    "bids",
+                    "asks",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "bids": {
+                      "type": "array",
+                      "items": {
+                        "title": "OrderBookEntry",
+                        "oneOf": [
+                          {
+                            "$ref": "#/components/schemas/PriceLevel"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "asks": {
+                      "type": "array",
+                      "items": {
+                        "title": "OrderBookEntry",
+                        "oneOf": [
+                          {
+                            "$ref": "#/components/schemas/PriceLevel"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  },
+                  "type": "object"
+                },
+                "example": {
+                  "bids": [
+                    [
+                      "0.000602",
+                      "17"
+                    ],
+                    [
+                      "0.0006",
+                      "225.3168"
+                    ]
+                  ],
+                  "asks": [
+                    [
+                      "0.00074",
+                      "3999.452"
+                    ]
+                  ],
+                  "timestamp": 1798142284057
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": []
+      }
+    },
+    "/dev/api/v2/auth/orders/active": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Returns active orders of a market",
+        "operationId": "getActiveOrders",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "description": "Base name",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quote",
+            "in": "query",
+            "description": "Quote name",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Results offset [>=0]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Results limit [1-101]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 101,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "description": "Order side (sell|buy)",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "string",
+              "pattern": "(sell|buy)",
+              "enum": [
+                "sell",
+                "buy"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns active orders of a market",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/orders/finished": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Returns finished orders of a market",
+        "operationId": "getFinishedOrders",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "description": "Base name",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quote",
+            "in": "query",
+            "description": "Quote name",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastId",
+            "in": "query",
+            "description": "Identifier of last order [>=0]",
+            "required": false,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Results limit [1-500]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns finished orders of a market",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/open/summary/": {
+      "get": {
+        "tags": [
+          "Open"
+        ],
+        "summary": "Returns 24-hour data for markets with crypto or deployed tokens.",
+        "description": "Without offset and limit, returns in one response every coin market (MINTME_BTC, MINTME_USDT, ...) first, then every token market traded in the last 30 days. With offset or limit, pages through all markets. base_volume and quote_volume are 24-hour volumes in the base and quote currency. Data may be up to 60 seconds old.",
+        "operationId": "getSummary",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Results offset [>=0]. Optional; with offset or limit, pages through all markets.",
+            "required": false,
+            "allowEmptyValue": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Results limit [>=1]. Optional; with offset or limit, pages through all markets.",
+            "required": false,
+            "allowEmptyValue": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of markets: trading_pairs, type (spot), last_price, base_currency, quote_currency, lowest_ask, highest_bid, base_volume, quote_volume, price_change_percent_24h, highest_price_24h, lowest_price_24h.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "title": "MarketSummary",
+                    "required": [
+                      "trading_pairs",
+                      "type",
+                      "last_price",
+                      "base_currency",
+                      "quote_currency",
+                      "lowest_ask",
+                      "highest_bid",
+                      "base_volume",
+                      "quote_volume",
+                      "price_change_percent_24h",
+                      "highest_price_24h",
+                      "lowest_price_24h"
+                    ],
+                    "properties": {
+                      "trading_pairs": {
+                        "type": "string",
+                        "example": "MINTME_USDT"
+                      },
+                      "type": {
+                        "type": "string",
+                        "example": "spot"
+                      },
+                      "last_price": {
+                        "type": "string",
+                        "example": "0.00074"
+                      },
+                      "base_currency": {
+                        "type": "string",
+                        "example": "MINTME"
+                      },
+                      "quote_currency": {
+                        "type": "string",
+                        "example": "USDT"
+                      },
+                      "lowest_ask": {
+                        "type": "string",
+                        "example": "0.00074"
+                      },
+                      "highest_bid": {
+                        "type": "string",
+                        "example": "0.000602"
+                      },
+                      "base_volume": {
+                        "type": "string",
+                        "example": "6880.1026"
+                      },
+                      "quote_volume": {
+                        "type": "string",
+                        "example": "5.017076967"
+                      },
+                      "price_change_percent_24h": {
+                        "type": "number",
+                        "example": 3.63
+                      },
+                      "highest_price_24h": {
+                        "type": "string",
+                        "example": "0.00074"
+                      },
+                      "lowest_price_24h": {
+                        "type": "string",
+                        "example": "0.000621"
+                      }
+                    },
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        },
+        "security": []
+      }
+    },
+    "/dev/api/v2/open/ticker/": {
+      "get": {
+        "tags": [
+          "Open"
+        ],
+        "summary": "Returns 24-hour pricing and volume summary for market pairs with crypto and deployed tokens.",
+        "description": "Returns one object keyed by market name (for example MINTME_USDT). Without offset and limit: every coin market first, then every token market traded in the last 30 days; with offset or limit, pages through all markets. base_id and quote_id are CoinMarketCap ids and are present only for coins CoinMarketCap lists. Data may be up to 60 seconds old.",
+        "operationId": "getTicker",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Results offset [>=0]. Optional; with offset or limit, pages through all markets.",
+            "required": false,
+            "allowEmptyValue": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Results limit [>=1]. Optional; with offset or limit, pages through all markets.",
+            "required": false,
+            "allowEmptyValue": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Object keyed by market name; each market has base_id and quote_id (CoinMarketCap ids, when known), last_price, base_volume, quote_volume and isFrozen. A page without markets is an empty array.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Tickers by market name",
+                  "type": "object",
+                  "additionalProperties": {
+                    "title": "Ticker",
+                    "required": [
+                      "last_price",
+                      "base_volume",
+                      "quote_volume",
+                      "isFrozen"
+                    ],
+                    "properties": {
+                      "base_id": {
+                        "type": "integer"
+                      },
+                      "quote_id": {
+                        "type": "integer"
+                      },
+                      "last_price": {
+                        "type": "string"
+                      },
+                      "base_volume": {
+                        "type": "string"
+                      },
+                      "quote_volume": {
+                        "type": "string"
+                      },
+                      "isFrozen": {
+                        "description": "1 when trading is stopped",
+                        "type": "integer",
+                        "enum": [
+                          0,
+                          1
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "example": {
+                  "MINTME_USDT": {
+                    "base_id": 3361,
+                    "quote_id": 825,
+                    "last_price": "0.00074",
+                    "base_volume": "6880.1026",
+                    "quote_volume": "5.017076967",
+                    "isFrozen": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        },
+        "security": []
+      }
+    },
+    "/dev/api/v2/open/trades/{market_pair}": {
+      "get": {
+        "tags": [
+          "Open"
+        ],
+        "summary": "Returns all trades of the last 24 hours (at least the latest 100) for a given market pair.",
+        "operationId": "getTrades",
+        "parameters": [
+          {
+            "name": "market_pair",
+            "in": "path",
+            "description": "Market pair identifier",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "MINTME_USDT"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns every trade of the last 24 hours, or the latest 100 trades when there are fewer in that period. timestamp is in milliseconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "title": "Trade",
+                    "required": [
+                      "trade_id",
+                      "price",
+                      "base_volume",
+                      "quote_volume",
+                      "timestamp",
+                      "type"
+                    ],
+                    "properties": {
+                      "trade_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "example": 1082564
+                      },
+                      "price": {
+                        "type": "string",
+                        "example": "0.00074"
+                      },
+                      "base_volume": {
+                        "type": "string",
+                        "example": "3200.548"
+                      },
+                      "quote_volume": {
+                        "type": "string",
+                        "example": "2.36840552"
+                      },
+                      "timestamp": {
+                        "type": "integer",
+                        "format": "int64",
+                        "example": 1798123123000
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "buy",
+                          "sell"
+                        ],
+                        "example": "buy"
+                      }
+                    },
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": []
+      }
+    },
+    "/dev/api/v2/auth/user/orders/active": {
+      "get": {
+        "tags": [
+          "User Orders"
+        ],
+        "summary": "Returns active orders related to user",
+        "operationId": "getUserActiveOrders",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Results offset [>=0]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Results limit [1-101]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 101,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns active orders related to user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/user/orders/finished": {
+      "get": {
+        "tags": [
+          "User Orders"
+        ],
+        "summary": "Returns finished orders related to user",
+        "operationId": "getUserFinishedOrders",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Results offset [>=0]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Results limit [1-101]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 101,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns finished orders related to user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserDeal"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/user/orders": {
+      "post": {
+        "tags": [
+          "User Orders"
+        ],
+        "summary": "Place an order on a specific market",
+        "operationId": "placeOrder",
+        "requestBody": {
+          "description": "JSON Payload",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result of the order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/user/orders/batch": {
+      "post": {
+        "tags": [
+          "User Orders"
+        ],
+        "summary": "Place batch orders on specific markets",
+        "operationId": "placeBatchOrders",
+        "requestBody": {
+          "description": "JSON Payload: Place multiple orders (Maximum allowed: 5)",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "orders"
+                ],
+                "properties": {
+                  "orders": {
+                    "description": "Array of orders to be placed",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/OrderRequest"
+                    },
+                    "maxItems": 5
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Results in the order of the request. Orders are placed one by one: when one gets an error response, the ones before it stay placed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderResult"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "User Orders"
+        ],
+        "summary": "Remove multiple orders in batch",
+        "operationId": "cancelBatchOrders",
+        "requestBody": {
+          "description": "JSON Payload: Remove multiple orders (Maximum allowed: 5)",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "orders"
+                ],
+                "properties": {
+                  "orders": {
+                    "description": "Array of orders to remove",
+                    "type": "array",
+                    "items": {
+                      "title": "OrderToCancel",
+                      "required": [
+                        "id",
+                        "base",
+                        "quote"
+                      ],
+                      "properties": {
+                        "id": {
+                          "description": "Order ID",
+                          "type": "integer",
+                          "example": 123
+                        },
+                        "base": {
+                          "description": "Base currency",
+                          "type": "string",
+                          "example": "BTC"
+                        },
+                        "quote": {
+                          "description": "Quote currency",
+                          "type": "string",
+                          "example": "USDT"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "maxItems": 5
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Orders successfully removed. They are removed one by one: when one gets an error response, the ones before it stay removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CancelledOrder"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/user/orders/{id}": {
+      "delete": {
+        "tags": [
+          "User Orders"
+        ],
+        "summary": "Remove order of specific market",
+        "operationId": "cancelOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Order identifier",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "description": "Base name",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quote",
+            "in": "query",
+            "description": "Quote name",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order successfully removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelledOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/user/websocket/hash": {
+      "get": {
+        "tags": [
+          "User Auth"
+        ],
+        "summary": "Retrieve WebSocket hash",
+        "operationId": "getWebSocketHash",
+        "responses": {
+          "200": {
+            "description": "Get or create a WebSocket hash for the authenticated user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "WebSocketHash",
+                  "required": [
+                    "hash"
+                  ],
+                  "properties": {
+                    "hash": {
+                      "type": "string",
+                      "example": "123abc456def789ghi"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/user/wallet/addresses": {
+      "get": {
+        "tags": [
+          "User Wallet"
+        ],
+        "summary": "Returns wallet deposit addresses related to user",
+        "operationId": "getDepositAddresses",
+        "responses": {
+          "200": {
+            "description": "Returns wallet deposit addresses related to user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Deposit addresses by currency symbol",
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "example": {
+                  "MINTME": "0xaa153ce997e1363cb31231e644c4266d9c954630"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials, or the account needs a phone number first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/user/wallet/balances": {
+      "get": {
+        "tags": [
+          "User Wallet"
+        ],
+        "summary": "Returns wallet balances related to user",
+        "operationId": "getBalances",
+        "responses": {
+          "200": {
+            "description": "Returns wallet balances related to user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Balances by currency symbol",
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/BalanceResult"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/user/wallet/history": {
+      "get": {
+        "tags": [
+          "User Wallet"
+        ],
+        "summary": "Returns wallet deposit/withdraw history related to user",
+        "operationId": "getDepositWithdrawHistory",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Results offset [>=0]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Results limit [1-101]",
+            "required": true,
+            "allowEmptyValue": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 101,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns wallet deposit/withdraw history related to user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Transaction"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/dev/api/v2/auth/user/wallet/withdraw": {
+      "post": {
+        "tags": [
+          "User Wallet"
+        ],
+        "summary": "Withdraw to specific address",
+        "operationId": "withdraw",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "currency",
+                  "amount",
+                  "address"
+                ],
+                "properties": {
+                  "currency": {
+                    "description": "Currency to withdraw",
+                    "type": "string",
+                    "example": "MINTME"
+                  },
+                  "amount": {
+                    "description": "Amount to withdraw",
+                    "type": "string",
+                    "example": "12.33"
+                  },
+                  "address": {
+                    "description": "Address to withdraw to",
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9]+$",
+                    "example": "0xaa153ce997e1363cb31231e644c4266d9c954630"
+                  },
+                  "network": {
+                    "description": "Network where to withdraw to. Only required for tokens, MINTME and USDC",
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9]+$",
+                    "example": "MINTME",
+                    "nullable": true
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Withdrawal accepted and queued to be sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "WithdrawResult",
+                  "required": [
+                    "message"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Your transaction has been successfully processed and queued to be sent."
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Nothing was withdrawn: the account needs a phone number first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "WithdrawResult",
+                  "required": [
+                    "message"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "you need to add phone number in your profile"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "502": {
+            "description": "The wallet service did not answer; retry later",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BalanceResult": {
+        "required": [
+          "available",
+          "freeze"
+        ],
+        "properties": {
+          "bonus": {
+            "description": "Tokens only",
+            "type": "string",
+            "default": null,
+            "example": "0.001",
+            "nullable": true
+          },
+          "available": {
+            "description": "Free to use",
+            "type": "string",
+            "example": "12.33"
+          },
+          "freeze": {
+            "description": "Held in active orders",
+            "type": "string",
+            "example": "12.33"
+          }
+        },
+        "type": "object"
+      },
+      "TransactionType": {
+        "required": [
+          "typeCode"
+        ],
+        "properties": {
+          "typeCode": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "withdraw"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "TransactionStatus": {
+        "required": [
+          "statusCode"
+        ],
+        "properties": {
+          "statusCode": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "pending",
+              "min-deposit-pending",
+              "confirmation",
+              "error",
+              "disabled"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "Transaction": {
+        "required": [
+          "date",
+          "amount",
+          "tradable",
+          "status",
+          "type",
+          "isBonus",
+          "address"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hash": {
+            "type": "string",
+            "nullable": true
+          },
+          "blockchain": {
+            "type": "object",
+            "default": null,
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "example": "12.33"
+          },
+          "fee": {
+            "type": "string",
+            "example": "0.01",
+            "nullable": true
+          },
+          "tradable": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TransactionStatus"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TransactionType"
+          },
+          "isBonus": {
+            "type": "boolean"
+          },
+          "address": {
+            "description": "Receiving address",
+            "type": "string"
+          },
+          "feeCurrency": {
+            "type": "string",
+            "example": "MINTME",
+            "nullable": true
+          }
+        },
+        "type": "object"
+      },
+      "UserDeal": {
+        "required": [
+          "isDonation",
+          "side",
+          "amount",
+          "market",
+          "price"
+        ],
+        "properties": {
+          "dealOrderId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "orderId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "isDonation": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "timestamp": {
+            "description": "Last change or trade time in Unix seconds",
+            "type": "integer",
+            "nullable": true
+          },
+          "createdTimestamp": {
+            "description": "Creation time in Unix seconds, for active orders only",
+            "type": "integer",
+            "nullable": true
+          },
+          "side": {
+            "description": "1 - sell, 2 - buy, 3 - donation",
+            "type": "integer"
+          },
+          "amount": {
+            "type": "string",
+            "example": "12.33"
+          },
+          "fee": {
+            "type": "string",
+            "example": "0.005",
+            "nullable": true
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "price": {
+            "type": "string",
+            "example": "0.001"
+          }
+        },
+        "type": "object"
+      },
+      "Address": {
+        "required": [
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Order": {
+        "required": [
+          "side",
+          "amount",
+          "market",
+          "price"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "timestamp": {
+            "description": "Last change or trade time in Unix seconds",
+            "type": "integer",
+            "nullable": true
+          },
+          "createdTimestamp": {
+            "description": "Creation time in Unix seconds, for active orders only",
+            "type": "integer",
+            "nullable": true
+          },
+          "side": {
+            "description": "1 - sell, 2 - buy, 3 - donation",
+            "type": "integer"
+          },
+          "amount": {
+            "type": "string",
+            "example": "12.33"
+          },
+          "fee": {
+            "type": "string",
+            "example": "0.005",
+            "nullable": true
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "price": {
+            "type": "string",
+            "example": "0.001"
+          }
+        },
+        "type": "object"
+      },
+      "MarketStatusDetails": {
+        "required": [
+          "last",
+          "volume",
+          "open",
+          "close",
+          "high",
+          "low",
+          "deal",
+          "quote",
+          "base",
+          "buyDepth"
+        ],
+        "properties": {
+          "last": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "volume": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "open": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "close": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "high": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "low": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "deal": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "buyDepth": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "liquidity": {
+            "description": "Bonding curve token markets only",
+            "type": "string",
+            "example": "0.001",
+            "nullable": true
+          }
+        },
+        "type": "object"
+      },
+      "MarketStatus": {
+        "required": [
+          "base",
+          "openPrice",
+          "lastPrice",
+          "changePercentage",
+          "dayVolume",
+          "buyDepth",
+          "quote"
+        ],
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "openPrice": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "lastPrice": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "changePercentage": {
+            "type": "string"
+          },
+          "dayVolume": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "buyDepth": {
+            "type": "string",
+            "example": "0.001"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "type": "object"
+      },
+      "Market": {
+        "required": [
+          "base",
+          "quote"
+        ],
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        },
+        "type": "object"
+      },
+      "Currency": {
+        "description": "A coin or a token. Coins have only id, name, symbol, assetMoneySymbol and blockchainMoneySymbol.",
+        "required": [
+          "id",
+          "name",
+          "symbol",
+          "assetMoneySymbol",
+          "blockchainMoneySymbol"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "common",
+              "bonding-curve"
+            ],
+            "nullable": true
+          },
+          "deploymentStatus": {
+            "type": "string",
+            "enum": [
+              "not-deployed",
+              "pending",
+              "deployed"
+            ],
+            "nullable": true
+          },
+          "networks": {
+            "description": "Networks the token is deployed on; not present in market lists",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "MINTME"
+            ],
+            "nullable": true
+          },
+          "priceDecimals": {
+            "type": "integer",
+            "nullable": true
+          },
+          "hasTax": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "isPausable": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "depositsDisabled": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "withdrawalsDisabled": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "tradesDisabled": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "blocked": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "quiet": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "availableContentReward": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "bondingCurveType": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "bondingCurvePool": {
+            "description": "Bonding curve tokens only. Market lists have only balance and locked.",
+            "properties": {
+              "balance": {
+                "type": "string",
+                "example": "12.33"
+              },
+              "locked": {
+                "type": "boolean"
+              },
+              "subunit": {
+                "type": "integer"
+              },
+              "tokenName": {
+                "type": "string"
+              },
+              "tokenAvatar": {
+                "type": "string"
+              },
+              "tokenUrl": {
+                "type": "string"
+              },
+              "ownerNickname": {
+                "type": "string"
+              },
+              "ownerAvatar": {
+                "type": "string"
+              },
+              "ownerUrl": {
+                "type": "string"
+              },
+              "symbol": {
+                "type": "string"
+              },
+              "blockchainSymbol": {
+                "type": "string"
+              }
+            },
+            "type": "object",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "assetMoneySymbol": {
+            "type": "string"
+          },
+          "blockchainMoneySymbol": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "description": "What went wrong, in message or, for some endpoints, in error.",
+        "properties": {
+          "code": {
+            "description": "Error code, usually the HTTP status code",
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "example": {
+          "message": "Market pair not found"
+        }
+      },
+      "PriceLevel": {
+        "description": "[price, amount] as decimal strings",
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "example": [
+          "0.000602",
+          "17"
+        ]
+      },
+      "CoinGeckoTrade": {
+        "required": [
+          "trade_id",
+          "price",
+          "base_volume",
+          "target_volume",
+          "trade_timestamp",
+          "type"
+        ],
+        "properties": {
+          "trade_id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1082564
+          },
+          "price": {
+            "type": "string",
+            "example": "0.00074"
+          },
+          "base_volume": {
+            "type": "string",
+            "example": "3200.548"
+          },
+          "target_volume": {
+            "type": "string",
+            "example": "2.36840552"
+          },
+          "trade_timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1798123123000
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "example": "buy"
+          }
+        },
+        "type": "object"
+      },
+      "OrderRequest": {
+        "description": "All fields are required. Send an empty string for a price or amount that does not apply.",
+        "required": [
+          "base",
+          "quote",
+          "action",
+          "amountInput",
+          "priceInput",
+          "donationAmount",
+          "marketPrice"
+        ],
+        "properties": {
+          "base": {
+            "description": "Base name",
+            "type": "string",
+            "example": "MY_TOKEN"
+          },
+          "quote": {
+            "description": "Quote name",
+            "type": "string",
+            "example": "MINTME"
+          },
+          "action": {
+            "description": "buy or sell for coin and token markets, donation for token markets only, except bonding curve tokens",
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell",
+              "donation"
+            ],
+            "example": "buy"
+          },
+          "amountInput": {
+            "description": "Amount to buy or sell in base, up to 99999999.9999; when buying a bonding curve token, the amount to spend in quote. Empty for a donation.",
+            "type": "string",
+            "example": "12.33"
+          },
+          "priceInput": {
+            "description": "Price in quote, up to 99999999.9999. Empty when marketPrice is true or for a donation.",
+            "type": "string",
+            "example": "5"
+          },
+          "donationAmount": {
+            "description": "Amount to donate in quote. Empty for buy and sell.",
+            "type": "string",
+            "example": ""
+          },
+          "marketPrice": {
+            "description": "Trade at the market price",
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "type": "object"
+      },
+      "OrderResult": {
+        "description": "HTTP 200 also covers orders that were not placed: check result.",
+        "required": [
+          "result",
+          "orderId",
+          "message"
+        ],
+        "properties": {
+          "result": {
+            "description": "1 - placed, 2 - failed (it may still have been placed when the trading engine did not answer in time: check your orders before trying again), 3 - insufficient balance, 11 - amount too small, 12 - not enough orders to trade with",
+            "type": "integer",
+            "example": 1
+          },
+          "orderId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 123,
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "example": "Order created"
+          }
+        },
+        "type": "object"
+      },
+      "CancelledOrder": {
+        "required": [
+          "message",
+          "orderId"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Order successfully removed"
+          },
+          "orderId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 123
+          }
+        },
+        "type": "object"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Missing or invalid parameters, or the token is not deployed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": 400,
+              "message": "Bad Request"
+            }
+          },
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "message": "API is only available for deployed tokens"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid credentials",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": 401,
+              "message": "Unauthorized"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The account may not do this, or not now, for example because the request came too soon after the previous one",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "message": "You already have a pending withdrawal"
+            }
+          },
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "message": "Please wait at least 3 seconds before placing a new order"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Market or currency not found",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "message": "Market not found"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Processing failed, for example because the trading engine did not answer. An order may still have been placed or removed: check your orders before trying again.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": 500,
+              "message": "Internal Server Error"
+            }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "Temporarily unavailable; retry later",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Service unavailable"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "PublicKey": {
+        "type": "apiKey",
+        "description": "X-API-ID: {apiId}",
+        "name": "X-API-ID",
+        "in": "header"
+      },
+      "PrivateKey": {
+        "type": "apiKey",
+        "description": "X-API-KEY: {apiKey}",
+        "name": "X-API-KEY",
+        "in": "header"
+      },
+      "OAuthToken": {
+        "type": "http",
+        "description": "OAuth access token, without the word Bearer",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "security": [
+    {
+      "PublicKey": [],
+      "PrivateKey": []
+    },
+    {
+      "OAuthToken": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Open"
+    },
+    {
+      "name": "Currencies"
+    },
+    {
+      "name": "Markets"
+    },
+    {
+      "name": "Orders"
+    },
+    {
+      "name": "User Orders"
+    },
+    {
+      "name": "User Auth"
+    },
+    {
+      "name": "User Wallet"
+    }
+  ]
+}

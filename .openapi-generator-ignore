@@ -1,0 +1,14 @@
+# Written by hand, the generator leaves these alone
+README.md
+pyproject.toml
+# Not needed: pyproject.toml covers them
+setup.py
+setup.cfg
+requirements.txt
+test-requirements.txt
+tox.ini
+git_push.sh
+.travis.yml
+.gitlab-ci.yml
+.github/**
+test/**
