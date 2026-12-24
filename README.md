@@ -35,9 +35,9 @@ mintme = MintMeApi(ApiClient(Configuration(api_key=keys)))
 
 print(mintme.get_balances()["MINTME"].available, "MINTME ready to trade")
 
-# Sell 10 MINTME for 0.001 USDT each
+# Sell 1000 MINTME for 0.001 USDT each
 order = mintme.place_order(OrderRequest(
-    base="MINTME", quote="USDT", action="sell", amountInput="10", priceInput="0.001",
+    base="MINTME", quote="USDT", action="sell", amountInput="1000", priceInput="0.001",
     donationAmount="", marketPrice=False,
 ))
 print(f"Order {order.order_id} placed" if order.result == 1 else order.message)
