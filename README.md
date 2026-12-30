@@ -66,6 +66,9 @@ description of the API that MintMe publishes at https://www.mintme.com/dev/docum
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/local" openapitools/openapi-generator-cli:v7.29.0 generate -c /local/openapi-generator.yaml
 ```
 
+Then raise the version in `pyproject.toml` and `openapi-generator.yaml`, and create a GitHub release with the same version, for example `v1.0.1`. It publishes the
+library to PyPI by itself.
+
 ## Licence
 
 [MIT](LICENSE)
