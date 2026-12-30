@@ -3,7 +3,7 @@
 [MintMe](https://www.mintme.com) is where anyone creates a coin or token for free, without writing code, launches it on
 several blockchains and trades it with a community from day one. This library puts the whole exchange in your code:
 live prices, order books, trades and candles without an account, and trading, balances and withdrawals with a free API
-key. Every request and answer is typed. It needs Python 3.11 or newer.
+key. You can also create a token and run it from code: posts, shop, bounties, airdrops, votes, rewards and webhooks. Every request and answer is typed. It needs Python 3.11 or newer.
 
 ```sh
 pip install mintme-api
@@ -19,7 +19,7 @@ ticker = mintme.get_ticker()
 print("1 MINTME =", ticker["MINTME_USDT"].last_price, "USDT")
 ```
 
-Also without a key: `get_order_book`, `get_trades`, `get_candles`, `get_summary`, `get_assets`. Call `.to_dict()` on any
+Also without a key: `get_order_book`, `get_trades`, `get_candles`, `get_summary`, `get_assets`, `get_market_rules`, `search_tokens`. Call `.to_dict()` on any
 answer object to get plain Python values, for example `mintme.get_order_book("MINTME_USDT").to_dict()["bids"][0]`.
 
 ## Trade with an API key
@@ -41,6 +41,17 @@ order = mintme.place_order(OrderRequest(
     donationAmount="", marketPrice=False,
 ))
 print(f"Order {order.order_id} placed" if order.result == 1 else order.message)
+```
+
+## Create your own token, free of charge
+
+```python
+from mintme_api import CreateTokenRequest
+
+token = mintme.create_token(CreateTokenRequest(
+    name="Moon Cats", description="The token of the Moon Cats community and its games.",
+))
+print("Your token is ready:", token.url)
 ```
 
 Prices and amounts are strings, so no digit is ever lost. The [API documentation](https://www.mintme.com/dev/documentation/v2)

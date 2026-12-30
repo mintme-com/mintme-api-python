@@ -1,7 +1,7 @@
 [project]
 name = "mintme-api"
 version = "1.0.0"
-description = "Official MintMe API library for Python: live prices, order books, candles, trading and wallet"
+description = "Official MintMe API library for Python: live prices, order books, candles, trading, wallet and token creation"
 authors = [{ name = "MintMe" }]
 license = "MIT"
 license-files = ["LICENSE"]

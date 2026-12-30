@@ -10,7 +10,7 @@ Name | Type | Description | Notes
 **blockchain** | [**Currency**](Currency.md) |  | [optional] 
 **amount** | **str** |  | 
 **fee** | **str** |  | [optional] 
-**tradable** | [**Currency**](Currency.md) |  | 
+**tradable** | [**Currency**](Currency.md) |  | [optional] 
 **status** | [**TransactionStatus**](TransactionStatus.md) |  | 
 **type** | [**TransactionType**](TransactionType.md) |  | 
 **is_bonus** | **bool** |  | 

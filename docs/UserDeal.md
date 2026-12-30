@@ -5,16 +5,16 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**deal_order_id** | **int** |  | [optional] 
-**order_id** | **int** |  | [optional] 
+**deal_order_id** | **int** | The other party&#39;s exchange order ID. For bonding-curve and wallet trades, the same value as orderId. | [optional] 
+**order_id** | **int** | The user&#39;s exchange order ID. Otherwise the bonding-curve trade ID or wallet transaction ID (zero for wallet donations). | [optional] 
 **is_donation** | **bool** |  | 
 **id** | **int** |  | [optional] 
 **timestamp** | **int** | Last change or trade time in Unix seconds | [optional] 
-**created_timestamp** | **int** | Creation time in Unix seconds, for active orders only | [optional] 
+**created_timestamp** | **int** | Creation time in Unix seconds, for orders only, not for trades | [optional] 
 **side** | **int** | 1 - sell, 2 - buy, 3 - donation | 
-**amount** | **str** |  | 
 **fee** | **str** |  | [optional] 
 **market** | [**Market**](Market.md) |  | 
+**amount** | **str** |  | 
 **price** | **str** |  | 
 
 ## Example

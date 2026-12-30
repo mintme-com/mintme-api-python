@@ -7,11 +7,11 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **int** |  | [optional] 
 **timestamp** | **int** | Last change or trade time in Unix seconds | [optional] 
-**created_timestamp** | **int** | Creation time in Unix seconds, for active orders only | [optional] 
+**created_timestamp** | **int** | Creation time in Unix seconds, for orders only, not for trades | [optional] 
 **side** | **int** | 1 - sell, 2 - buy, 3 - donation | 
-**amount** | **str** |  | 
 **fee** | **str** |  | [optional] 
 **market** | [**Market**](Market.md) |  | 
+**amount** | **str** |  | 
 **price** | **str** |  | 
 
 ## Example

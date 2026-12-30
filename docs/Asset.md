@@ -6,14 +6,14 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **name** | **str** |  | 
-**type_of_token** | **str** | Network of the token in lower case; tokens only | [optional] 
-**can_withdraw** | **bool** |  | 
-**can_deposit** | **bool** |  | 
+**type_of_token** | **str** | Main network of the token in lower case; tokens only | [optional] 
+**can_withdraw** | **bool** | false while withdrawals are switched off | 
+**can_deposit** | **bool** | false while deposits are switched off | 
 **min_withdraw** | **str** |  | 
 **max_withdraw** | **int** | Tokens only | [optional] 
 **maker_fee** | **str** | 0.005 is 0.5% | 
 **taker_fee** | **str** | 0.005 is 0.5% | 
-**unified_cryptoasset_id** | **int** | CoinMarketCap id; coins only | [optional] 
+**unified_cryptoasset_id** | **int** | CoinMarketCap id; only for coins listed there | [optional] 
 **token_address** | **str** | Tokens only | [optional] 
 **contract_address** | **str** | Tokens only | [optional] 
 

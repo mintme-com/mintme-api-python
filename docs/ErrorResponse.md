@@ -1,14 +1,16 @@
 # ErrorResponse
 
-What went wrong, in message or, for some endpoints, in error.
+Check errorCode in your program: its values do not change. The text can change; it is in message or, for some endpoints, in error.
 
 ## Properties
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**code** | **int** | Error code, usually the HTTP status code | [optional] 
+**code** | **int** | Usually the HTTP status code. Not present in every answer. | [optional] 
 **message** | **str** |  | [optional] 
 **error** | **str** |  | [optional] 
+**error_code** | **str** | Stable name of the error, for example INVALID_PARAMETER. Not present in every answer. | [optional] 
+**parameter** | **str** | Name of the wrong or missing parameter, when there is one | [optional] 
 
 ## Example
 
